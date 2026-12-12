@@ -1,0 +1,2044 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>La Course des Pères Noël — Jeu de Plateau FLE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --xmas-red: #c81d25;
+      --xmas-red-dark: #8f1118;
+      --xmas-green: #14532d;
+      --xmas-green-light: #166534;
+      --xmas-gold: #eab308;
+      --xmas-cream: #fffdf7;
+      --xmas-ice: #e0f2fe;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: radial-gradient(circle at top, #1b4332 0%, #0b251b 60%, #06150f 100%);
+      color: #1e293b;
+      min-height: 100vh;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Flocons de neige animés en arrière-plan */
+    .snowflake {
+      position: fixed;
+      top: -20px;
+      color: rgba(255, 255, 255, 0.45);
+      pointer-events: none;
+      z-index: 1;
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(-20px) rotate(0deg); }
+      100% { transform: translateY(105vh) rotate(360deg); }
+    }
+
+    /* Dé 3D CSS */
+    .dice-scene {
+      width: 76px;
+      height: 76px;
+      perspective: 400px;
+    }
+
+    .dice-cube {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .dice-face {
+      position: absolute;
+      width: 76px;
+      height: 76px;
+      background: linear-gradient(145deg, #ffffff, #f1f5f9);
+      border: 3px solid #cbd5e1;
+      border-radius: 16px;
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.08);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 10px;
+      gap: 4px;
+    }
+
+    .pip {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #c81d25;
+      align-self: center;
+      justify-self: center;
+      box-shadow: inset 0 2px 3px rgba(0,0,0,0.3);
+    }
+
+    .face-1 { transform: rotateY(0deg) translateZ(38px); }
+    .face-2 { transform: rotateY(90deg) translateZ(38px); }
+    .face-3 { transform: rotateY(180deg) translateZ(38px); }
+    .face-4 { transform: rotateY(-90deg) translateZ(38px); }
+    .face-5 { transform: rotateX(90deg) translateZ(38px); }
+    .face-6 { transform: rotateX(-90deg) translateZ(38px); }
+
+    /* Cases du plateau */
+    .board-tile {
+      position: relative;
+      border-radius: 14px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.22), 0 6px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .board-tile:hover {
+      transform: translateY(-2px);
+    }
+
+    .tile-active-glow {
+      animation: pulseGlow 1.5s infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 3px #facc15, 0 8px 18px rgba(250, 204, 21, 0.6); }
+      50% { box-shadow: 0 0 0 6px #fde047, 0 10px 24px rgba(250, 204, 21, 0.9); }
+    }
+
+    /* Pions joueurs */
+    .player-pawn {
+      transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45));
+    }
+
+    .pawn-bounce {
+      animation: pawnHop 0.32s ease;
+    }
+
+    @keyframes pawnHop {
+      0% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-14px) scale(1.18); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    /* Modales */
+    .modal-backdrop {
+      background: rgba(6, 21, 15, 0.78);
+      backdrop-filter: blur(5px);
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    .modal-card {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.9) translateY(15px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* Mode Vidéoprojecteur grand écran */
+    body.projector-mode .board-tile {
+      min-height: 82px;
+    }
+
+    /* Scrollbar personnalisée */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255,255,255,0.08);
+      border-radius: 99px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(234, 179, 8, 0.6);
+      border-radius: 99px;
+    }
+  </style>
+</head>
+<body class="relative">
+
+  <!-- Conteneur neige -->
+  <div id="snow-container" aria-hidden="true"></div>
+
+  <!-- ========================================================= -->
+  <!-- 1. ÉCRAN D'ACCUEIL & CONFIGURATION                        -->
+  <!-- ========================================================= -->
+  <div id="setup-screen" class="relative z-10 min-h-screen flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-4xl bg-[#fffdf7] rounded-3xl shadow-2xl border-4 border-amber-400 overflow-hidden">
+      <!-- Bannière d'en-tête -->
+      <div class="bg-gradient-to-r from-[#b91c1c] via-[#dc2626] to-[#991b1b] text-white px-6 py-6 sm:px-10 sm:py-8 text-center relative overflow-hidden">
+        <div class="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm px-4 py-1 rounded-full text-amber-200 font-bold text-xs sm:text-sm tracking-wider uppercase mb-2">
+          <span>🎄</span> Jeu de Plateau Pédagogique FLE <span>🎅</span>
+        </div>
+        <h1 class="text-3xl sm:text-5xl font-bold tracking-tight drop-shadow-md">
+          La Course des Pères Noël
+        </h1>
+        <p class="text-red-100 text-sm sm:text-base mt-2 max-w-xl mx-auto font-medium">
+          Sois le premier à livrer les cadeaux au pied du sapin en répondant aux défis de langue et culture francophones !
+        </p>
+      </div>
+
+      <div class="p-6 sm:p-8 space-y-7">
+        <!-- Sélection du Niveau CECRL -->
+        <div>
+          <label class="block text-sm font-extrabold uppercase tracking-wider text-emerald-900 mb-3">
+            1. Choisis le niveau CECRL de la classe / du groupe
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="level-selector">
+            <button type="button" data-level="A1A2" class="level-btn active-level border-3 border-emerald-700 bg-emerald-50 text-emerald-950 rounded-2xl p-4 text-left transition-all shadow-sm hover:shadow-md">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-display font-bold text-lg text-emerald-800">Niveau A1 / A2</span>
+                <span class="text-xl">🎁</span>
+              </div>
+              <p class="text-xs text-slate-600 font-semibold">Débutant &amp; Élémentaire (24 cartes)</p>
+            </button>
+
+            <button type="button" data-level="B1PLUS" class="level-btn border-2 border-slate-200 bg-white text-slate-800 rounded-2xl p-4 text-left transition-all hover:border-emerald-400">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-display font-bold text-lg text-red-700">Niveau B1+</span>
+                <span class="text-xl">🦌</span>
+              </div>
+              <p class="text-xs text-slate-600 font-semibold">Intermédiaire &amp; Avancé (24 cartes)</p>
+            </button>
+
+            <button type="button" data-level="MIXTE" class="level-btn border-2 border-slate-200 bg-white text-slate-800 rounded-2xl p-4 text-left transition-all hover:border-emerald-400">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-display font-bold text-lg text-amber-700">Mode Mixte</span>
+                <span class="text-xl">✨</span>
+              </div>
+              <p class="text-xs text-slate-600 font-semibold">Toutes les cartes A1/A2 + B1+ (48 cartes)</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Nombre de joueurs / équipes -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <label class="text-sm font-extrabold uppercase tracking-wider text-emerald-900">
+              2. Joueurs ou Équipes (2 à 4)
+            </label>
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200" id="player-count-selector">
+              <button type="button" data-count="2" class="count-btn px-4 py-1.5 rounded-lg text-sm font-bold bg-red-600 text-white shadow">2 Joueurs</button>
+              <button type="button" data-count="3" class="count-btn px-4 py-1.5 rounded-lg text-sm font-bold text-slate-700 hover:bg-white">3 Joueurs</button>
+              <button type="button" data-count="4" class="count-btn px-4 py-1.5 rounded-lg text-sm font-bold text-slate-700 hover:bg-white">4 Joueurs</button>
+            </div>
+          </div>
+
+          <div id="players-config-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Généré dynamiquement en JS -->
+          </div>
+        </div>
+
+        <!-- Actions d'accueil -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-3 border-t border-slate-200">
+          <div class="flex items-center gap-3 w-full sm:w-auto">
+            <button type="button" id="open-rules-setup-btn" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold border-2 border-amber-300 transition">
+              <span>📜</span> Règles du jeu
+            </button>
+            <button type="button" id="toggle-sound-setup-btn" class="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold border-2 border-slate-200 transition" title="Activer/Désactiver le son">
+              <span class="sound-icon">🔊</span>
+            </button>
+          </div>
+
+          <button type="button" id="start-game-btn" class="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-800 hover:to-emerald-700 text-white font-display font-bold text-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition">
+            <span>🚀</span> Lancer la partie
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 2. ÉCRAN PRINCIPAL DU PLATEAU DE JEU                       -->
+  <!-- ========================================================= -->
+  <div id="game-screen" class="hidden relative z-10 min-h-screen flex flex-col">
+    <!-- Barre supérieure compacte -->
+    <header class="bg-[#0f2e22]/95 border-b-2 border-amber-500/40 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl">🎅</span>
+        <div>
+          <h1 class="font-display font-bold text-lg sm:text-xl text-amber-300 leading-tight">La Course des Pères Noël</h1>
+          <div class="flex items-center gap-2 text-xs text-emerald-200">
+            <span id="badge-level" class="bg-emerald-800 px-2 py-0.5 rounded-md font-bold text-amber-200 border border-emerald-600">Niveau A1/A2</span>
+            <span id="badge-deck-count">Pioche : 18 Quiz • 6 Opinion</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" id="btn-rules-game" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+          <span>📜</span> <span class="hidden sm:inline">Règles</span>
+        </button>
+        <button type="button" id="btn-projector" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition" title="Plein écran / Mode Vidéoprojecteur">
+          <span>🖥️</span> <span class="hidden md:inline">Vidéoprojecteur</span>
+        </button>
+        <button type="button" id="btn-sound-game" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold transition" title="Son">
+          <span class="sound-icon">🔊</span>
+        </button>
+        <button type="button" id="btn-new-game" class="px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow transition">
+          <span>🔄</span> <span class="hidden sm:inline">Nouvelle partie</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Contenu principal : Plateau à gauche + Panneau de contrôle à droite -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      
+      <!-- ZONE PLATEAU EN SERPENTIN (8/12 sur desktop) -->
+      <section class="lg:col-span-8 xl:col-span-9 bg-[#fffdf7]/95 rounded-3xl p-3 sm:p-5 border-4 border-amber-400 shadow-2xl relative">
+        <!-- Légende rapide au-dessus du plateau -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-amber-200/80 text-xs font-bold text-slate-700">
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <span class="inline-flex items-center gap-1 bg-red-100 text-red-800 px-2.5 py-1 rounded-lg">❓ QUIZ</span>
+            <span class="inline-flex items-center gap-1 bg-sky-100 text-sky-800 px-2.5 py-1 rounded-lg">💬 OPINION</span>
+            <span class="inline-flex items-center gap-1 bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-lg">🏠 CHEMINÉE (Raccourci)</span>
+            <span class="inline-flex items-center gap-1 bg-cyan-100 text-cyan-900 px-2.5 py-1 rounded-lg">🌨️ TEMPÊTE (-1 tour)</span>
+            <span class="inline-flex items-center gap-1 bg-amber-100 text-red-700 px-2.5 py-1 rounded-lg">💥 BANG!! (Départ)</span>
+          </div>
+          <span class="text-emerald-800 font-extrabold hidden sm:inline">Pôle Nord ➔ Pied du Sapin</span>
+        </div>
+
+        <!-- Conteneur relatif pour le plateau et les flèches SVG de raccourci -->
+        <div id="board-wrapper" class="relative w-full">
+          <!-- Calque SVG par-dessus pour dessiner les flèches de raccourcis cheminées et virages -->
+          <svg id="board-arrows-svg" class="absolute inset-0 w-full h-full pointer-events-none z-20" overflow="visible"></svg>
+
+          <!-- Grille des 4 rangées en serpentin -->
+          <div id="board-grid" class="space-y-3 sm:space-y-4 relative z-10">
+            <!-- Généré dynamiquement par renderBoard() -->
+          </div>
+        </div>
+      </section>
+
+      <!-- PANNEAU LATÉRAL DE CONTRÔLE (4/12 sur desktop) -->
+      <aside class="lg:col-span-4 xl:col-span-3 space-y-4">
+        
+        <!-- Carte du Joueur Actif + Dé 3D -->
+        <div class="bg-[#fffdf7] rounded-3xl p-5 border-4 border-red-600 shadow-xl">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-red-700 mb-2 flex items-center justify-between">
+            <span>Tour actuel</span>
+            <span id="turn-counter" class="bg-red-100 text-red-800 px-2.5 py-0.5 rounded-full">Tour 1</span>
+          </div>
+
+          <!-- Encart joueur courant -->
+          <div id="active-player-banner" class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-gradient-to-r from-red-50 to-amber-50 border-2 border-red-200 mb-4">
+            <div id="active-player-avatar" class="text-4xl bg-white w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm border border-red-100">🎅</div>
+            <div class="min-w-0 flex-1">
+              <div id="active-player-name" class="font-display font-bold text-xl text-slate-900 truncate">Joueur 1</div>
+              <div id="active-player-pos" class="text-xs font-bold text-emerald-700">Case 0 — DÉPART (Pôle Nord)</div>
+            </div>
+          </div>
+
+          <!-- Zone Dé 3D + Bouton Lancer -->
+          <div class="flex items-center justify-between gap-4 bg-emerald-950 text-white p-4 rounded-2xl shadow-inner">
+            <div class="dice-scene flex-shrink-0 cursor-pointer" id="dice-click-area" title="Cliquer ou appuyer sur Espace pour lancer le dé">
+              <div class="dice-cube" id="dice-cube">
+                <!-- Face 1 -->
+                <div class="dice-face face-1">
+                  <span></span><span></span><span></span>
+                  <span></span><span class="pip"></span><span></span>
+                  <span></span><span></span><span></span>
+                </div>
+                <!-- Face 2 -->
+                <div class="dice-face face-2">
+                  <span class="pip"></span><span></span><span></span>
+                  <span></span><span></span><span></span>
+                  <span></span><span></span><span class="pip"></span>
+                </div>
+                <!-- Face 3 -->
+                <div class="dice-face face-3">
+                  <span class="pip"></span><span></span><span></span>
+                  <span></span><span class="pip"></span><span></span>
+                  <span></span><span></span><span class="pip"></span>
+                </div>
+                <!-- Face 4 -->
+                <div class="dice-face face-4">
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                  <span></span><span></span><span></span>
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                </div>
+                <!-- Face 5 -->
+                <div class="dice-face face-5">
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                  <span></span><span class="pip"></span><span></span>
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                </div>
+                <!-- Face 6 -->
+                <div class="dice-face face-6">
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                  <span class="pip"></span><span></span><span class="pip"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex-1 text-center">
+              <button type="button" id="roll-dice-btn" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:translate-y-0.5 text-slate-950 font-display font-bold text-lg shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed">
+                🎲 Lancer le dé
+              </button>
+              <p class="text-[11px] text-emerald-200 mt-1.5 font-semibold">ou touche <kbd class="bg-white/15 px-1.5 py-0.5 rounded">Espace</kbd></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Classement / État des Joueurs -->
+        <div class="bg-[#fffdf7] rounded-3xl p-4 border-2 border-amber-300 shadow-lg">
+          <h2 class="font-display font-bold text-base text-emerald-950 mb-2.5 flex items-center gap-2">
+            <span>🏆</span> Course en direct
+          </h2>
+          <div id="players-scoreboard" class="space-y-2">
+            <!-- Généré dynamiquement -->
+          </div>
+        </div>
+
+        <!-- Journal des actions -->
+        <div class="bg-[#fffdf7] rounded-3xl p-4 border-2 border-slate-200 shadow-lg">
+          <h2 class="font-display font-bold text-sm text-slate-700 mb-2 flex items-center gap-2">
+            <span>📋</span> Dernières actions
+          </h2>
+          <div id="action-log" class="space-y-1.5 max-h-44 overflow-y-auto pr-1 text-xs font-semibold text-slate-600">
+            <!-- Généré dynamiquement -->
+          </div>
+        </div>
+
+      </aside>
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 3. MODALE CARTE QUIZ / OPINION / ÉVÉNEMENT                -->
+  <!-- ========================================================= -->
+  <div id="card-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div id="card-modal-box" class="modal-card w-full max-w-2xl bg-[#fffdf7] rounded-3xl shadow-2xl border-4 border-red-600 overflow-hidden">
+      <!-- En-tête de la carte -->
+      <div id="card-modal-header" class="bg-red-600 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span id="card-modal-icon" class="text-2xl">❓</span>
+          <div>
+            <h3 id="card-modal-title" class="font-display font-bold text-xl tracking-wide">CARTE QUIZ</h3>
+            <p id="card-modal-subtitle" class="text-xs text-red-100 font-semibold">Niveau A1/A2 • Joueur 1</p>
+          </div>
+        </div>
+        <span id="card-level-pill" class="bg-white/20 px-3 py-1 rounded-full text-xs font-extrabold">A1/A2</span>
+      </div>
+
+      <!-- Corps de la carte -->
+      <div class="p-6 sm:p-8 space-y-5">
+        <!-- Illustration SVG éventuelle -->
+        <div id="card-illustration-box" class="hidden flex justify-center bg-sky-50/80 border-2 border-sky-100 rounded-2xl p-4">
+          <!-- SVG injecté ici -->
+        </div>
+
+        <!-- Énoncé de la question -->
+        <p id="card-question-text" class="font-display font-bold text-xl sm:text-2xl text-slate-900 text-center leading-snug">
+          Question ici ?
+        </p>
+
+        <!-- Zone QCM / Vrai-Faux -->
+        <div id="card-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Boutons d'options générés en JS -->
+        </div>
+
+        <!-- Zone Question Ouverte -->
+        <div id="card-open-area" class="hidden space-y-4 text-center">
+          <button type="button" id="btn-reveal-answer" class="px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-display font-bold text-lg shadow transition">
+            👁️ Afficher la réponse attendue
+          </button>
+
+          <div id="open-answer-box" class="hidden bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-4 text-emerald-950">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 mb-1">Réponse attendue</div>
+            <div id="open-answer-text" class="font-display font-bold text-lg sm:text-xl"></div>
+          </div>
+
+          <div id="open-judge-buttons" class="hidden flex flex-col sm:flex-row justify-center gap-3 pt-2">
+            <button type="button" id="btn-open-correct" class="flex-1 py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-lg shadow transition">
+              ✅ Bonne réponse (Rester en course)
+            </button>
+            <button type="button" id="btn-open-wrong" class="flex-1 py-3.5 px-5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-display font-bold text-lg shadow transition">
+              ❌ Mauvaise réponse (-1 case)
+            </button>
+          </div>
+        </div>
+
+        <!-- Zone Carte OPINION -->
+        <div id="card-opinion-area" class="hidden space-y-5 text-center">
+          <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4">
+            <p class="text-sm font-bold text-sky-900 mb-3">🗣️ Expression orale : donne ton avis et explique pourquoi !</p>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <button type="button" data-sec="30" class="timer-btn px-3.5 py-1.5 rounded-xl bg-white border border-sky-300 text-sky-900 text-xs font-extrabold hover:bg-sky-100">⏱️ Chrono 30s</button>
+              <button type="button" data-sec="60" class="timer-btn px-3.5 py-1.5 rounded-xl bg-white border border-sky-300 text-sky-900 text-xs font-extrabold hover:bg-sky-100">⏱️ Chrono 60s</button>
+              <span id="opinion-timer-display" class="hidden font-display font-bold text-xl text-red-600 bg-white px-4 py-1 rounded-xl border-2 border-red-200">00:30</span>
+            </div>
+          </div>
+
+          <button type="button" id="btn-opinion-done" class="w-full py-3.5 px-6 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-display font-bold text-lg shadow-lg transition">
+            👍 Question traitée (Passer au joueur suivant)
+          </button>
+        </div>
+
+        <!-- Zone Événement spécial (Tempête, Cheminée, BANG!!) -->
+        <div id="card-event-area" class="hidden space-y-4 text-center">
+          <p id="card-event-desc" class="text-base font-bold text-slate-700"></p>
+          <button type="button" id="btn-event-continue" class="w-full py-3.5 px-6 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-display font-bold text-lg shadow-lg transition">
+            Continuer
+          </button>
+        </div>
+
+        <!-- Feedback immédiat après QCM -->
+        <div id="card-feedback-area" class="hidden rounded-2xl p-4 text-center space-y-3">
+          <p id="card-feedback-text" class="font-display font-bold text-lg"></p>
+          <button type="button" id="btn-feedback-continue" class="px-8 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-display font-bold text-base shadow transition">
+            Continuer
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 4. MODALE RÈGLES DU JEU                                   -->
+  <!-- ========================================================= -->
+  <div id="rules-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="modal-card w-full max-w-2xl bg-[#fffdf7] rounded-3xl shadow-2xl border-4 border-amber-400 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="bg-emerald-900 text-white px-6 py-4 flex items-center justify-between">
+        <h3 class="font-display font-bold text-xl flex items-center gap-2"><span>📜</span> Règles — La Course des Pères Noël</h3>
+        <button type="button" id="close-rules-btn" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-700">
+        <p class="font-bold text-base text-emerald-950">
+          🎯 Objectif : Sois le premier joueur (ou la première équipe) à atteindre la case ARRIVÉE au pied du sapin pour livrer les cadeaux !
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-2xl bg-red-50 border border-red-200">
+            <div class="font-display font-bold text-red-800 text-base mb-1">❓ Case QUIZ</div>
+            <p>Réponds à une question sur Noël et la culture francophone. <strong>Bonne réponse :</strong> tu restes sur ta case ! <strong>Mauvaise réponse :</strong> tu recules d'une case.</p>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200">
+            <div class="font-display font-bold text-sky-800 text-base mb-1">💬 Case OPINION</div>
+            <p>Tire une carte Opinion, exprime ton point de vue à l'oral devant le groupe, puis passe ton tour.</p>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200">
+            <div class="font-display font-bold text-indigo-800 text-base mb-1">🏠 CHEMINÉE (Raccourci)</div>
+            <p>Tu prends le raccourci par la cheminée ! Ton pion descend directement sur la rangée suivante et tu passes ton tour.</p>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-cyan-50 border border-cyan-200">
+            <div class="font-display font-bold text-cyan-900 text-base mb-1">🌨️ TEMPÊTE DE NEIGE</div>
+            <p>Il y a une tempête de neige ! Arrête-toi et passe ton prochain tour.</p>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 sm:col-span-2">
+            <div class="font-display font-bold text-red-700 text-base mb-1">💥 Case BANG!!</div>
+            <p>Aïe ! Tu as glissé sur le verglas : tu retournes directement à la case <strong>DÉPART (Pôle Nord)</strong> !</p>
+          </div>
+        </div>
+      </div>
+      <div class="px-6 py-3 bg-slate-100 border-t border-slate-200 text-right">
+        <button type="button" id="close-rules-footer-btn" class="px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold">J'ai compris !</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 5. MODALE ÉCRAN DE VICTOIRE                               -->
+  <!-- ========================================================= -->
+  <div id="victory-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="modal-card w-full max-w-lg bg-[#fffdf7] rounded-3xl shadow-2xl border-4 border-amber-400 overflow-hidden text-center">
+      <div class="bg-gradient-to-r from-red-600 via-amber-500 to-emerald-700 text-white px-6 py-7">
+        <div class="text-6xl mb-2 animate-bounce" id="winner-avatar">🎅</div>
+        <h2 class="font-display font-bold text-3xl sm:text-4xl drop-shadow">Joyeux Noël !</h2>
+        <p class="text-amber-100 font-bold text-lg mt-1" id="winner-subtitle">Joueur 1 remporte la course !</p>
+      </div>
+      <div class="p-6 space-y-5">
+        <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 text-left">
+          <h3 class="font-display font-bold text-sm uppercase tracking-wider text-amber-900 mb-2">🏅 Classement final</h3>
+          <div id="final-ranking" class="space-y-2"></div>
+        </div>
+        <button type="button" id="victory-replay-btn" class="w-full py-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-display font-bold text-xl shadow-lg transition">
+          🎄 Rejouer une partie
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       MODULE AUDIO (Web Audio API — Effets sonores synthétisés sans URL)
+       ===================================================================== */
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function getCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+        return ctx;
+      }
+
+      function playTone(freq, type, duration, delay = 0, vol = 0.14) {
+        if (!enabled) return;
+        const c = getCtx();
+        if (!c) return;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, c.currentTime + delay);
+        gain.gain.setValueAtTime(vol, c.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(c.currentTime + delay);
+        osc.stop(c.currentTime + delay + duration);
+      }
+
+      return {
+        toggle() {
+          enabled = !enabled;
+          document.querySelectorAll('.sound-icon').forEach(el => {
+            el.textContent = enabled ? '🔊' : '🔇';
+          });
+          if (enabled) this.click();
+          return enabled;
+        },
+        click() {
+          playTone(620, 'sine', 0.08, 0, 0.1);
+        },
+        dice() {
+          [260, 340, 420, 510, 620].forEach((f, i) => {
+            playTone(f, 'triangle', 0.07, i * 0.055, 0.12);
+          });
+        },
+        step() {
+          playTone(523.25, 'sine', 0.09, 0, 0.11);
+        },
+        correct() {
+          playTone(523.25, 'triangle', 0.15, 0, 0.16);
+          playTone(659.25, 'triangle', 0.15, 0.1, 0.16);
+          playTone(783.99, 'triangle', 0.28, 0.2, 0.18);
+        },
+        wrong() {
+          playTone(310, 'sawtooth', 0.18, 0, 0.12);
+          playTone(235, 'sawtooth', 0.3, 0.15, 0.12);
+        },
+        shortcut() {
+          [440, 554, 659, 880, 1108].forEach((f, i) => {
+            playTone(f, 'sine', 0.14, i * 0.06, 0.14);
+          });
+        },
+        storm() {
+          playTone(280, 'sine', 0.25, 0, 0.12);
+          playTone(240, 'sine', 0.35, 0.18, 0.12);
+        },
+        bang() {
+          playTone(160, 'sawtooth', 0.25, 0, 0.18);
+          playTone(110, 'square', 0.4, 0.12, 0.16);
+        },
+        win() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+          notes.forEach((f, i) => {
+            playTone(f, 'triangle', 0.22, i * 0.14, 0.18);
+          });
+        }
+      };
+    })();
+
+    /* =====================================================================
+       ILLUSTRATIONS VECTORIELLES SVG SUR MESURE (Cartes "C'est quoi ça ?")
+       ===================================================================== */
+    const ILLUSTRATIONS = {
+      renne: `
+        <svg viewBox="0 0 180 130" class="w-40 h-28">
+          <g fill="none" stroke="#5c3a21" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Bois -->
+            <path d="M72 44 L55 16 M62 28 L46 24 M66 34 L76 20" />
+            <path d="M108 44 L125 16 M118 28 L134 24 M114 34 L104 20" />
+          </g>
+          <!-- Oreilles -->
+          <ellipse cx="62" cy="52" rx="12" ry="6" transform="rotate(-25 62 52)" fill="#a47148" stroke="#5c3a21" stroke-width="3"/>
+          <ellipse cx="118" cy="52" rx="12" ry="6" transform="rotate(25 118 52)" fill="#a47148" stroke="#5c3a21" stroke-width="3"/>
+          <!-- Tête -->
+          <ellipse cx="90" cy="74" rx="28" ry="34" fill="#bc8a5f" stroke="#5c3a21" stroke-width="3"/>
+          <ellipse cx="90" cy="86" rx="20" ry="18" fill="#e7bc91"/>
+          <!-- Yeux -->
+          <circle cx="79" cy="64" r="4" fill="#1e293b"/>
+          <circle cx="101" cy="64" r="4" fill="#1e293b"/>
+          <circle cx="80" cy="63" r="1.3" fill="#ffffff"/>
+          <circle cx="102" cy="63" r="1.3" fill="#ffffff"/>
+          <!-- Nez rouge brillant -->
+          <circle cx="90" cy="83" r="9" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+          <circle cx="87" cy="80" r="2.5" fill="#fca5a5"/>
+          <!-- Sourire -->
+          <path d="M82 95 Q90 101 98 95" fill="none" stroke="#5c3a21" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`,
+      cadeau: `
+        <svg viewBox="0 0 160 130" class="w-36 h-28">
+          <!-- Boîte -->
+          <rect x="38" y="48" width="84" height="66" rx="8" fill="#dc2626" stroke="#7f1d1d" stroke-width="3"/>
+          <!-- Couvercle -->
+          <rect x="32" y="34" width="96" height="18" rx="6" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>
+          <!-- Ruban vertical -->
+          <rect x="72" y="34" width="16" height="80" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+          <!-- Noeud -->
+          <path d="M80 34 C60 12, 42 26, 72 34" fill="#fde047" stroke="#ca8a04" stroke-width="3"/>
+          <path d="M80 34 C100 12, 118 26, 88 34" fill="#fde047" stroke="#ca8a04" stroke-width="3"/>
+          <circle cx="80" cy="34" r="6" fill="#eab308" stroke="#a16207" stroke-width="2"/>
+        </svg>`,
+      flocon: `
+        <svg viewBox="0 0 140 130" class="w-36 h-28">
+          <g stroke="#0284c7" stroke-width="4.5" stroke-linecap="round">
+            <line x1="70" y1="15" x2="70" y2="115"/>
+            <line x1="26" y1="40" x2="114" y2="90"/>
+            <line x1="114" y1="40" x2="26" y2="90"/>
+            <!-- Branches -->
+            <path d="M58 27 L70 38 L82 27" fill="none"/>
+            <path d="M58 103 L70 92 L82 103" fill="none"/>
+            <path d="M32 54 L47 52 L42 37" fill="none"/>
+            <path d="M108 76 L93 78 L98 93" fill="none"/>
+            <path d="M98 37 L93 52 L108 54" fill="none"/>
+            <path d="M42 93 L47 78 L32 76" fill="none"/>
+          </g>
+          <circle cx="70" cy="65" r="8" fill="#bae6fd" stroke="#0284c7" stroke-width="3"/>
+        </svg>`,
+      chaussette: `
+        <svg viewBox="0 0 150 130" class="w-36 h-28">
+          <!-- Corps chaussette -->
+          <path d="M56 26 H96 V76 C96 98, 82 112, 54 112 C38 112, 30 102, 30 92 C30 80, 42 74, 56 74 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="3"/>
+          <!-- Talon & pointe -->
+          <path d="M30 92 C30 81, 40 75, 48 75 V111 C36 110, 30 102, 30 92 Z" fill="#15803d"/>
+          <!-- Revers blanc fourrure -->
+          <rect x="50" y="16" width="52" height="18" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
+          <!-- Attache -->
+          <path d="M96 20 C108 14, 112 28, 98 28" fill="none" stroke="#eab308" stroke-width="3" stroke-linecap="round"/>
+        </svg>`,
+      boule: `
+        <svg viewBox="0 0 140 130" class="w-36 h-28">
+          <!-- Fil -->
+          <line x1="70" y1="6" x2="70" y2="24" stroke="#ca8a04" stroke-width="3"/>
+          <!-- Attache dorée -->
+          <rect x="61" y="22" width="18" height="10" rx="3" fill="#facc15" stroke="#a16207" stroke-width="2"/>
+          <!-- Sphère -->
+          <circle cx="70" cy="74" r="44" fill="#dc2626" stroke="#7f1d1d" stroke-width="3"/>
+          <!-- Motif décoratif -->
+          <path d="M28 68 Q70 86 112 68" fill="none" stroke="#facc15" stroke-width="5"/>
+          <path d="M30 84 Q70 102 110 84" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="6 6"/>
+          <!-- Reflet -->
+          <ellipse cx="53" cy="52" rx="8" ry="13" transform="rotate(-25 53 52)" fill="rgba(255,255,255,0.4)"/>
+        </svg>`,
+      sapin: `
+        <svg viewBox="0 0 150 135" class="w-36 h-28">
+          <!-- Tronc -->
+          <rect x="65" y="102" width="20" height="22" rx="3" fill="#78350f" stroke="#451a03" stroke-width="2.5"/>
+          <!-- Feuillage 3 étages -->
+          <polygon points="75,20 35,62 115,62" fill="#15803d" stroke="#14532d" stroke-width="3" stroke-linejoin="round"/>
+          <polygon points="75,42 28,84 122,84" fill="#16a34a" stroke="#14532d" stroke-width="3" stroke-linejoin="round"/>
+          <polygon points="75,62 22,106 128,106" fill="#15803d" stroke="#14532d" stroke-width="3" stroke-linejoin="round"/>
+          <!-- Étoile -->
+          <polygon points="75,6 79,16 90,16 81,22 84,32 75,26 66,32 69,22 60,16 71,16" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>
+          <!-- Boules -->
+          <circle cx="63" cy="52" r="4.5" fill="#ef4444"/>
+          <circle cx="88" cy="72" r="4.5" fill="#facc15"/>
+          <circle cx="54" cy="92" r="5" fill="#38bdf8"/>
+          <circle cx="96" cy="95" r="4.5" fill="#ef4444"/>
+        </svg>`,
+      bonhomme: `
+        <svg viewBox="0 0 150 135" class="w-36 h-28">
+          <!-- Bras bois -->
+          <path d="M46 72 L22 58 M28 62 L22 50 M28 62 L18 68" stroke="#78350f" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M104 72 L128 58 M122 62 L128 50 M122 62 L132 68" stroke="#78350f" stroke-width="3.5" stroke-linecap="round"/>
+          <!-- Corps -->
+          <circle cx="75" cy="96" r="28" fill="#ffffff" stroke="#94a3b8" stroke-width="3"/>
+          <circle cx="75" cy="64" r="21" fill="#ffffff" stroke="#94a3b8" stroke-width="3"/>
+          <!-- Tête -->
+          <circle cx="75" cy="36" r="16" fill="#ffffff" stroke="#94a3b8" stroke-width="3"/>
+          <!-- Chapeau -->
+          <rect x="57" y="21" width="36" height="5" rx="2" fill="#1e293b"/>
+          <rect x="63" y="8" width="24" height="14" rx="2" fill="#1e293b"/>
+          <rect x="63" y="17" width="24" height="4" fill="#dc2626"/>
+          <!-- Yeux & Carotte -->
+          <circle cx="70" cy="33" r="2.2" fill="#0f172a"/>
+          <circle cx="80" cy="33" r="2.2" fill="#0f172a"/>
+          <polygon points="75,36 91,39 75,42" fill="#f97316"/>
+          <!-- Écharpe -->
+          <path d="M58 50 Q75 56 92 50" fill="none" stroke="#dc2626" stroke-width="6" stroke-linecap="round"/>
+          <rect x="82" y="50" width="7" height="18" rx="2" fill="#dc2626"/>
+          <!-- Boutons -->
+          <circle cx="75" cy="63" r="2.5" fill="#1e293b"/>
+          <circle cx="75" cy="73" r="2.5" fill="#1e293b"/>
+        </svg>`,
+      traineau: `
+        <svg viewBox="0 0 210 120" class="w-48 h-28">
+          <!-- Patins du traîneau -->
+          <path d="M18 96 H94 C106 96, 112 86, 104 80" fill="none" stroke="#ca8a04" stroke-width="4" stroke-linecap="round"/>
+          <line x1="34" y1="82" x2="34" y2="96" stroke="#ca8a04" stroke-width="3"/>
+          <line x1="78" y1="82" x2="78" y2="96" stroke="#ca8a04" stroke-width="3"/>
+          <!-- Caisse du traîneau -->
+          <path d="M22 54 C22 76, 32 84, 56 84 H86 C96 84, 102 72, 96 62 L76 62 L66 70 L38 70 L32 54 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.5"/>
+          <!-- Cadeau dans le traîneau -->
+          <rect x="42" y="50" width="20" height="20" rx="3" fill="#facc15" stroke="#a16207" stroke-width="2"/>
+          <!-- Rênes -->
+          <path d="M96 64 Q124 72 146 54" fill="none" stroke="#78350f" stroke-width="2" stroke-dasharray="4 2"/>
+          <!-- Renne qui tire -->
+          <ellipse cx="162" cy="66" rx="18" ry="11" fill="#92400e"/>
+          <circle cx="178" cy="48" r="9" fill="#92400e"/>
+          <circle cx="187" cy="48" r="3.5" fill="#dc2626"/>
+          <!-- Pattes -->
+          <line x1="148" y1="74" x2="140" y2="94" stroke="#78350f" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="174" y1="74" x2="188" y2="92" stroke="#78350f" stroke-width="3.5" stroke-linecap="round"/>
+          <!-- Bois -->
+          <path d="M176 40 L172 24 M180 40 L186 24" stroke="#451a03" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`,
+      houx: `
+        <svg viewBox="0 0 160 130" class="w-36 h-28">
+          <!-- Feuille gauche -->
+          <path d="M80 72 C62 50, 42 52, 26 42 C34 56, 26 68, 20 76 C34 78, 42 88, 46 98 C58 86, 70 84, 80 72 Z" fill="#15803d" stroke="#14532d" stroke-width="2.5" stroke-linejoin="round"/>
+          <!-- Feuille droite -->
+          <path d="M80 72 C98 50, 118 52, 134 42 C126 56, 134 68, 140 76 C126 78, 118 88, 114 98 C102 86, 90 84, 80 72 Z" fill="#16a34a" stroke="#14532d" stroke-width="2.5" stroke-linejoin="round"/>
+          <!-- Baies rouges -->
+          <circle cx="80" cy="64" r="9" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+          <circle cx="71" cy="78" r="9" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+          <circle cx="89" cy="78" r="9" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+          <circle cx="77" cy="61" r="2" fill="#fca5a5"/>
+          <circle cx="68" cy="75" r="2" fill="#fca5a5"/>
+          <circle cx="86" cy="75" r="2" fill="#fca5a5"/>
+        </svg>`,
+      bougies: `
+        <svg viewBox="0 0 160 130" class="w-36 h-28">
+          <!-- Bougie 1 (gauche) -->
+          <rect x="44" y="54" width="24" height="58" rx="4" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.5"/>
+          <line x1="56" y1="46" x2="56" y2="54" stroke="#1e293b" stroke-width="2.5"/>
+          <path d="M56 26 C64 36, 63 46, 56 46 C49 46, 48 36, 56 26 Z" fill="#facc15" stroke="#ea580c" stroke-width="1.5"/>
+          <!-- Bougie 2 (droite) -->
+          <rect x="86" y="42" width="26" height="70" rx="4" fill="#16a34a" stroke="#14532d" stroke-width="2.5"/>
+          <line x1="99" y1="34" x2="99" y2="42" stroke="#1e293b" stroke-width="2.5"/>
+          <path d="M99 14 C107 24, 106 34, 99 34 C92 34, 91 24, 99 14 Z" fill="#facc15" stroke="#ea580c" stroke-width="1.5"/>
+          <!-- Socle doré -->
+          <rect x="34" y="110" width="90" height="8" rx="4" fill="#eab308" stroke="#a16207" stroke-width="2"/>
+        </svg>`
+    };
+
+    /* =====================================================================
+       BASE DE DONNÉES INTÉGRALE DES CARTES (A1/A2 et B1+)
+       ===================================================================== */
+    const CARDS_DB = {
+      A1A2: {
+        quiz: [
+          {
+            type: 'qcm',
+            question: "À quel moment de l'année célèbre-t-on Noël ?",
+            options: ["a) en été.", "b) au printemps.", "c) en hiver.", "d) en automne."],
+            answer: 2
+          },
+          {
+            type: 'open',
+            question: "Citez deux couleurs associées au Père Noël.",
+            answerText: "Le rouge et le blanc."
+          },
+          {
+            type: 'qcm',
+            question: "Que dit-on le jour de Noël ?",
+            options: ["a) Heureux Noël !", "b) Joyeux Noël !", "c) Peureux Noël !", "d) Bigleux Noël !"],
+            answer: 1
+          },
+          {
+            type: 'qcm',
+            question: "Quel gâteau mange-t-on traditionnellement à Noël ?",
+            options: ["a) une bûche.", "b) une crêpe.", "c) un macaron.", "d) une religieuse."],
+            answer: 0
+          },
+          {
+            type: 'qcm',
+            question: "Le Père Noël distribue des cadeaux aux enfants...",
+            options: ["a) sérieux.", "b) sages.", "c) sympathiques.", "d) souriants."],
+            answer: 1
+          },
+          {
+            type: 'qcm',
+            question: "Le Père Noël a une longue...",
+            options: ["a) robe.", "b) salopette.", "c) barbe.", "d) chemise."],
+            answer: 2
+          },
+          {
+            type: 'qcm',
+            question: "Qui aide le Père Noël à la préparation des cadeaux ?",
+            options: ["a) les loups.", "b) les lapins.", "c) les latins.", "d) les lutins."],
+            answer: 3
+          },
+          {
+            type: 'qcm',
+            illustration: 'renne',
+            question: "C'est quoi ça ?",
+            options: ["a) un chien.", "b) un chat.", "c) un renne.", "d) un cheval."],
+            answer: 2
+          },
+          {
+            type: 'qcm',
+            illustration: 'cadeau',
+            question: "C'est quoi ça ?",
+            options: ["a) un colis.", "b) un cadeau.", "c) un paquet.", "d) une boîte."],
+            answer: 1
+          },
+          {
+            type: 'qcm',
+            illustration: 'flocon',
+            question: "C'est quoi ça ?",
+            options: ["a) un falcon.", "b) un faucon.", "c) un faux-jeton.", "d) un flocon."],
+            answer: 3
+          },
+          {
+            type: 'qcm',
+            illustration: 'chaussette',
+            question: "Les cadeaux sont dans...",
+            options: ["a) une chaussure.", "b) une chaussette.", "c) un chausson.", "d) un chausse-pied."],
+            answer: 1
+          },
+          {
+            type: 'qcm',
+            illustration: 'boule',
+            question: "C'est quoi ça ?",
+            options: ["a) une boule.", "b) une balle.", "c) un bol.", "d) un boulet."],
+            answer: 0
+          },
+          {
+            type: 'qcm',
+            question: "En quelle année a-t-on choisi la date du 25 décembre pour fêter Noël ?",
+            options: ["a) en 1789.", "b) en 353.", "c) en 1492.", "d) en 794."],
+            answer: 1
+          },
+          {
+            type: 'qcm',
+            illustration: 'sapin',
+            question: "C'est quoi ça ?",
+            options: ["a) un chêne.", "b) un pin.", "c) un acacia.", "d) un sapin."],
+            answer: 3
+          },
+          {
+            type: 'qcm',
+            illustration: 'bonhomme',
+            question: "C'est quoi ça ?",
+            options: ["a) un bonhomme de neige.", "b) une poupée de neige.", "c) une peluche de neige.", "d) un malhomme de neige."],
+            answer: 0
+          },
+          {
+            type: 'qcm',
+            question: "Quel accessoire est utile pour se protéger du froid ?",
+            options: ["a) un foulard.", "b) une cravate.", "c) une ceinture.", "d) des gants."],
+            answer: 3
+          },
+          {
+            type: 'qcm',
+            question: "Le Père Noël est...",
+            options: ["a) mince.", "b) grand.", "c) gros.", "d) musclé."],
+            answer: 2
+          },
+          {
+            type: 'qcm',
+            question: "Vrai ou Faux : On ne célèbre pas Noël dans toute la France.",
+            options: ["VRAI", "FAUX"],
+            answer: 0,
+            explanation: "VRAI : Les traditions varient selon les régions (par ex. la Saint-Nicolas dans l'Est ou le 26 décembre férié en Alsace-Moselle)."
+          }
+        ],
+        opinion: [
+          "Parle de ton pire cadeau de Noël.",
+          "Pendant les fêtes de Noël, fais-tu attention à ta ligne ?",
+          "Est-ce une bonne idée d'offrir des cadeaux à tous les membres de sa famille ?",
+          "Parle de ton plus beau cadeau de Noël.",
+          "Qu'est-ce que tu aimes faire à Noël ?",
+          "Qu'est-ce que tu détestes faire à Noël ?"
+        ]
+      },
+      B1PLUS: {
+        quiz: [
+          {
+            type: 'qcm',
+            illustration: 'traineau',
+            question: "C'est quoi ça ?",
+            options: ["a) un terrier.", "b) un tonneau.", "c) un tonnerre.", "d) un traîneau."],
+            answer: 3
+          },
+          {
+            type: 'qcm',
+            illustration: 'bonhomme',
+            question: "C'est quoi ça ?",
+            options: ["a) un belhomme de neige.", "b) un malhomme de neige.", "c) un bonhomme de neige.", "d) un gentilhomme de neige."],
+            answer: 2
+          },
+          {
+            type: 'qcm',
+            illustration: 'flocon',
+            question: "C'est quoi ça ?",
+            options: ["a) un flaucon de neige.", "b) un faux-con de neige.", "c) un flocon de neige.", "d) un fleaucon de neige."],
+            answer: 2
+          },
+          {
+            type: 'qcm',
+            question: "D'où vient le mot « Noël » ?",
+            options: ["a) du latin « Veni Vedi Vici »", "b) de l'italien « Novelli »", "c) du français « nouvel »", "d) du latin « Natalis Dies »"],
+            answer: 3
+          },
+          {
+            type: 'qcm',
+            illustration: 'houx',
+            question: "C'est quoi ça ?",
+            options: ["a) du poux.", "b) du houx.", "c) du chou.", "d) du sioux."],
+            answer: 1
+          },
+          {
+            type: 'qcm',
+            question: "En décembre, on offre aux enfants un...",
+            options: ["a) calendrier de l'avant.", "b) calendrier de l'après.", "c) calendrier de l'avent.", "d) calendrier de l'advent."],
+            answer: 2
+          },
+          {
+            type: 'qcm',
+            question: "Quelle viande est généralement consommée en France pour Noël ?",
+            options: ["a) la dinde.", "b) le paon.", "c) le poulet.", "d) le canard."],
+            answer: 0
+          },
+          {
+            type: 'open',
+            question: "Citez deux éléments de décoration typiques des fêtes de Noël.",
+            answerText: "Les guirlandes et les boules de Noël (ou le sapin, la crèche, les bougies...)."
+          },
+          {
+            type: 'open',
+            illustration: 'sapin',
+            question: "C'est quoi ça ?",
+            answerText: "Un sapin (de Noël)."
+          },
+          {
+            type: 'qcm',
+            question: "Vrai ou Faux : Noël est un jour férié en France.",
+            options: ["VRAI", "FAUX"],
+            answer: 0
+          },
+          {
+            type: 'qcm',
+            illustration: 'bougies',
+            question: "C'est quoi ça ?",
+            options: ["a) des flammes.", "b) des mèches.", "c) des bougies.", "d) des torches."],
+            answer: 2
+          },
+          {
+            type: 'qcm',
+            question: "Le Père Noël transporte les cadeaux dans...",
+            options: ["a) sa botte.", "b) sa brosse.", "c) sa hotte.", "d) sa housse."],
+            answer: 2
+          },
+          {
+            type: 'qcm',
+            question: "Le Père Noël habite le reste de l'année au...",
+            options: ["a) pole nordique.", "b) épaule nord.", "c) piaule norde.", "d) pôle nord."],
+            answer: 3
+          },
+          {
+            type: 'qcm',
+            question: "Quel est l'ingrédient principal de la bûche, le dessert traditionnel de Noël ?",
+            options: ["a) la farine.", "b) le beurre.", "c) le rhum.", "d) les amandes."],
+            answer: 1
+          },
+          {
+            type: 'qcm',
+            question: "Le proverbe « Noël au balcon, Pâques au tison » signifie que pour l'année à venir...",
+            options: [
+              "a) l'hiver sera froid et l'été chaud.",
+              "b) l'hiver et le printemps seront chauds.",
+              "c) l'hiver et l'automne seront froids.",
+              "d) l'hiver sera chaud et le printemps froid."
+            ],
+            answer: 3
+          },
+          {
+            type: 'qcm',
+            question: "Qu'est-ce que les étrennes ?",
+            options: [
+              "a) un petit animal que l'on offre au moment des fêtes de fin d'année.",
+              "b) un aliment de saison.",
+              "c) une somme d'argent que l'on donne au moment des fêtes de fin d'année.",
+              "d) un cadeau que l'on offre aux parents."
+            ],
+            answer: 2
+          },
+          {
+            type: 'qcm',
+            question: "Parmi ces aliments, lequel ne consomme-t-on pas traditionnellement à Noël en France ?",
+            options: ["a) le melon.", "b) les huîtres.", "c) le foie gras.", "d) les marrons chauds."],
+            answer: 0
+          },
+          {
+            type: 'qcm',
+            question: "Vrai ou Faux : Le président de la République française s'adresse aux Français lors d'une allocution le jour de Noël.",
+            options: ["VRAI", "FAUX"],
+            answer: 1,
+            explanation: "FAUX : Les vœux présidentiels ont lieu le 31 décembre au soir, pour le Réveillon du Nouvel An."
+          }
+        ],
+        opinion: [
+          "Pour toi, Noël est avant tout une fête religieuse ou commerciale ?",
+          "Sapin artificiel ou naturel, lequel est le plus écologique selon toi ?",
+          "« Noël c'est un coup marketing de Coca-Cola de génie ! » Es-tu d'accord ?",
+          "En France, on mange beaucoup de foie gras à Noël, que penses-tu du processus de fabrication du foie gras ?",
+          "Que penses-tu des sites de revente de cadeaux de Noël ?",
+          "« Noël est le moment familial par excellence. » Es-tu d'accord ?"
+        ]
+      }
+    };
+
+    /* =====================================================================
+       DÉFINITION DES 34 CASES DU PLATEAU (0 à 33) EN SERPENTIN
+       ===================================================================== */
+    const BOARD_TILES = [
+      // Rangée 1 (droite -> gauche : cases 0 à 8)
+      { id: 0,  type: 'START',   label: 'DÉPART',  sub: 'Pôle Nord', icon: '🧭' },
+      { id: 1,  type: 'QUIZ',    label: 'QUIZ',    sub: '1',         icon: '❓' },
+      { id: 2,  type: 'QUIZ',    label: 'QUIZ',    sub: '2',         icon: '❓' },
+      { id: 3,  type: 'OPINION', label: 'OPINION', sub: 'Parole',    icon: '💬' },
+      { id: 4,  type: 'QUIZ',    label: 'QUIZ',    sub: '4',         icon: '❓' },
+      { id: 5,  type: 'QUIZ',    label: 'QUIZ',    sub: '5',         icon: '❓' },
+      { id: 6,  type: 'STORM',   label: 'TEMPÊTE', sub: '-1 tour',   icon: '🌨️' },
+      { id: 7,  type: 'OPINION', label: 'OPINION', sub: 'Parole',    icon: '💬' },
+      { id: 8,  type: 'QUIZ',    label: 'QUIZ',    sub: 'Virage',    icon: '❓' },
+
+      // Rangée 2 (gauche -> droite : cases 9 à 17)
+      { id: 9,  type: 'CHIMNEY', label: 'CHEMINÉE', sub: '➔ Case 25', icon: '🏠', target: 25 },
+      { id: 10, type: 'QUIZ',    label: 'QUIZ',     sub: '10',        icon: '❓' },
+      { id: 11, type: 'OPINION', label: 'OPINION',  sub: 'Parole',    icon: '💬' },
+      { id: 12, type: 'QUIZ',    label: 'QUIZ',     sub: '12',        icon: '❓' },
+      { id: 13, type: 'BANG',    label: 'BANG!!',   sub: 'Glissade',  icon: '💥' },
+      { id: 14, type: 'CHIMNEY', label: 'CHEMINÉE', sub: '➔ Case 20', icon: '🏠', target: 20 },
+      { id: 15, type: 'QUIZ',    label: 'QUIZ',     sub: '15',        icon: '❓' },
+      { id: 16, type: 'QUIZ',    label: 'QUIZ',     sub: '16',        icon: '❓' },
+      { id: 17, type: 'OPINION', label: 'OPINION',  sub: 'Virage',    icon: '💬' },
+
+      // Rangée 3 (droite -> gauche : cases 18 à 26)
+      { id: 18, type: 'QUIZ',    label: 'QUIZ',     sub: '18',        icon: '❓' },
+      { id: 19, type: 'QUIZ',    label: 'QUIZ',     sub: '19',        icon: '❓' },
+      { id: 20, type: 'STORM',   label: 'TEMPÊTE',  sub: '-1 tour',   icon: '🌨️' },
+      { id: 21, type: 'QUIZ',    label: 'QUIZ',     sub: '21',        icon: '❓' },
+      { id: 22, type: 'CHIMNEY', label: 'CHEMINÉE', sub: '➔ Case 30', icon: '🏠', target: 30 },
+      { id: 23, type: 'BANG',    label: 'BANG!!',   sub: 'Glissade',  icon: '💥' },
+      { id: 24, type: 'QUIZ',    label: 'QUIZ',     sub: '24',        icon: '❓' },
+      { id: 25, type: 'STORM',   label: 'TEMPÊTE',  sub: '-1 tour',   icon: '🌨️' },
+      { id: 26, type: 'QUIZ',    label: 'QUIZ',     sub: 'Virage',    icon: '❓' },
+
+      // Rangée 4 (gauche -> droite : cases 27 à 33)
+      { id: 27, type: 'QUIZ',    label: 'QUIZ',     sub: '27',        icon: '❓' },
+      { id: 28, type: 'QUIZ',    label: 'QUIZ',     sub: '28',        icon: '❓' },
+      { id: 29, type: 'QUIZ',    label: 'QUIZ',     sub: '29',        icon: '❓' },
+      { id: 30, type: 'OPINION', label: 'OPINION',  sub: 'Parole',    icon: '💬' },
+      { id: 31, type: 'QUIZ',    label: 'QUIZ',     sub: '31',        icon: '❓' },
+      { id: 32, type: 'BANG',    label: 'BANG!!',   sub: 'Glissade',  icon: '💥' },
+      { id: 33, type: 'FINISH',  label: 'ARRIVÉE',  sub: 'Cadeaux !', icon: '🎄' }
+    ];
+
+    const AVATARS = [
+      { emoji: '🎅', label: 'Père Noël', color: '#dc2626' },
+      { emoji: '🧝', label: 'Lutin', color: '#16a34a' },
+      { emoji: '🦌', label: 'Renne', color: '#b45309' },
+      { emoji: '⛄', label: 'Bonhomme', color: '#0284c7' },
+      { emoji: '🐧', label: 'Pingouin', color: '#334155' },
+      { emoji: '⭐', label: 'Étoile', color: '#eab308' }
+    ];
+
+    /* =====================================================================
+       ÉTAT GLOBAL DU JEU
+       ===================================================================== */
+    const state = {
+      level: 'A1A2',
+      playerCount: 2,
+      setupPlayers: [
+        { name: 'Équipe Père Noël', avatarIdx: 0 },
+        { name: 'Équipe Lutins', avatarIdx: 1 },
+        { name: 'Équipe Rennes', avatarIdx: 2 },
+        { name: 'Équipe Bonhommes', avatarIdx: 3 }
+      ],
+      players: [],
+      currentPlayerIndex: 0,
+      turnNumber: 1,
+      isRolling: false,
+      isModalOpen: false,
+      quizDeck: [],
+      opinionDeck: [],
+      timerInterval: null
+    };
+
+    /* =====================================================================
+       INITIALISATION DE L'ÉCRAN D'ACCUEIL
+       ===================================================================== */
+    function initSnow() {
+      const container = document.getElementById('snow-container');
+      const glyphs = ['❄', '❅', '❆', '•'];
+      for (let i = 0; i < 28; i++) {
+        const flake = document.createElement('div');
+        flake.className = 'snowflake';
+        flake.textContent = glyphs[i % glyphs.length];
+        flake.style.left = Math.random() * 100 + 'vw';
+        flake.style.fontSize = (10 + Math.random() * 14) + 'px';
+        flake.style.animationDuration = (7 + Math.random() * 11) + 's';
+        flake.style.animationDelay = (-Math.random() * 12) + 's';
+        container.appendChild(flake);
+      }
+    }
+
+    function renderSetupPlayers() {
+      const grid = document.getElementById('players-config-grid');
+      grid.innerHTML = '';
+
+      for (let i = 0; i < state.playerCount; i++) {
+        const p = state.setupPlayers[i];
+        const card = document.createElement('div');
+        card.className = 'bg-white border-2 border-slate-200 rounded-2xl p-4 shadow-sm space-y-3';
+
+        const avatarButtons = AVATARS.map((av, idx) => {
+          const selected = p.avatarIdx === idx;
+          return `
+            <button type="button" data-player="${i}" data-avatar="${idx}"
+              class="avatar-pick w-10 h-10 rounded-xl text-xl flex items-center justify-center transition ${
+                selected
+                  ? 'bg-amber-200 border-2 border-amber-500 scale-110 shadow'
+                  : 'bg-slate-100 hover:bg-slate-200 border border-transparent'
+              }" title="${av.label}">
+              ${av.emoji}
+            </button>
+          `;
+        }).join('');
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-red-700">Joueur / Équipe ${i + 1}</span>
+            <span class="text-lg">${AVATARS[p.avatarIdx].emoji}</span>
+          </div>
+          <input type="text" data-player-name="${i}" value="${p.name}" maxlength="22"
+            placeholder="Nom du joueur ou de l'équipe"
+            class="w-full px-3.5 py-2 rounded-xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none font-bold text-slate-800 text-sm" />
+          <div class="flex items-center justify-between gap-1 pt-1">
+            ${avatarButtons}
+          </div>
+        `;
+        grid.appendChild(card);
+      }
+
+      // Écouteurs saisie nom & choix avatar
+      grid.querySelectorAll('input[data-player-name]').forEach(inp => {
+        inp.addEventListener('input', e => {
+          const idx = Number(e.target.dataset.playerName);
+          state.setupPlayers[idx].name = e.target.value;
+        });
+      });
+
+      grid.querySelectorAll('.avatar-pick').forEach(btn => {
+        btn.addEventListener('click', e => {
+          SoundFX.click();
+          const pIdx = Number(btn.dataset.player);
+          const aIdx = Number(btn.dataset.avatar);
+          state.setupPlayers[pIdx].avatarIdx = aIdx;
+          renderSetupPlayers();
+        });
+      });
+    }
+
+    function bindSetupEvents() {
+      // Niveau CECRL
+      document.querySelectorAll('.level-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.click();
+          state.level = btn.dataset.level;
+          document.querySelectorAll('.level-btn').forEach(b => {
+            b.className = 'level-btn border-2 border-slate-200 bg-white text-slate-800 rounded-2xl p-4 text-left transition-all hover:border-emerald-400';
+          });
+          btn.className = 'level-btn active-level border-3 border-emerald-700 bg-emerald-50 text-emerald-950 rounded-2xl p-4 text-left transition-all shadow-sm hover:shadow-md';
+        });
+      });
+
+      // Nombre de joueurs
+      document.querySelectorAll('.count-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.click();
+          state.playerCount = Number(btn.dataset.count);
+          document.querySelectorAll('.count-btn').forEach(b => {
+            b.className = 'count-btn px-4 py-1.5 rounded-lg text-sm font-bold text-slate-700 hover:bg-white';
+          });
+          btn.className = 'count-btn px-4 py-1.5 rounded-lg text-sm font-bold bg-red-600 text-white shadow';
+          renderSetupPlayers();
+        });
+      });
+
+      // Règles & Son
+      document.getElementById('open-rules-setup-btn').addEventListener('click', () => {
+        SoundFX.click();
+        document.getElementById('rules-modal').classList.remove('hidden');
+      });
+      document.getElementById('toggle-sound-setup-btn').addEventListener('click', () => SoundFX.toggle());
+
+      // Lancer la partie
+      document.getElementById('start-game-btn').addEventListener('click', startNewGame);
+    }
+
+    /* =====================================================================
+       GESTION DES PIOCHES (Sans répétition avant épuisement)
+       ===================================================================== */
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function buildDecks() {
+      let quizzes = [];
+      let opinions = [];
+
+      if (state.level === 'A1A2') {
+        quizzes = CARDS_DB.A1A2.quiz.map(q => ({ ...q, levelTag: 'A1/A2' }));
+        opinions = CARDS_DB.A1A2.opinion.map(o => ({ text: o, levelTag: 'A1/A2' }));
+      } else if (state.level === 'B1PLUS') {
+        quizzes = CARDS_DB.B1PLUS.quiz.map(q => ({ ...q, levelTag: 'B1+' }));
+        opinions = CARDS_DB.B1PLUS.opinion.map(o => ({ text: o, levelTag: 'B1+' }));
+      } else {
+        quizzes = [
+          ...CARDS_DB.A1A2.quiz.map(q => ({ ...q, levelTag: 'A1/A2' })),
+          ...CARDS_DB.B1PLUS.quiz.map(q => ({ ...q, levelTag: 'B1+' }))
+        ];
+        opinions = [
+          ...CARDS_DB.A1A2.opinion.map(o => ({ text: o, levelTag: 'A1/A2' })),
+          ...CARDS_DB.B1PLUS.opinion.map(o => ({ text: o, levelTag: 'B1+' }))
+        ];
+      }
+
+      state.quizDeck = shuffleArray(quizzes);
+      state.opinionDeck = shuffleArray(opinions);
+      updateDeckBadge();
+    }
+
+    function drawQuizCard() {
+      if (state.quizDeck.length === 0) buildDecks();
+      const card = state.quizDeck.pop();
+      updateDeckBadge();
+      return card;
+    }
+
+    function drawOpinionCard() {
+      if (state.opinionDeck.length === 0) buildDecks();
+      const card = state.opinionDeck.pop();
+      updateDeckBadge();
+      return card;
+    }
+
+    function updateDeckBadge() {
+      const levelLabels = { A1A2: 'Niveau A1/A2', B1PLUS: 'Niveau B1+', MIXTE: 'Mode Mixte' };
+      document.getElementById('badge-level').textContent = levelLabels[state.level];
+      document.getElementById('badge-deck-count').textContent =
+        `Pioche : ${state.quizDeck.length} Quiz • ${state.opinionDeck.length} Opinion`;
+    }
+
+    /* =====================================================================
+       DÉMARRAGE & RENDU DU PLATEAU EN SERPENTIN
+       ===================================================================== */
+    function startNewGame() {
+      SoundFX.shortcut();
+      state.players = [];
+      for (let i = 0; i < state.playerCount; i++) {
+        const sp = state.setupPlayers[i];
+        const av = AVATARS[sp.avatarIdx];
+        state.players.push({
+          id: i,
+          name: (sp.name || '').trim() || `Joueur ${i + 1}`,
+          emoji: av.emoji,
+          color: av.color,
+          position: 0,
+          skipNextTurn: false
+        });
+      }
+
+      state.currentPlayerIndex = 0;
+      state.turnNumber = 1;
+      state.isRolling = false;
+      state.isModalOpen = false;
+
+      buildDecks();
+
+      document.getElementById('setup-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+      document.getElementById('action-log').innerHTML = '';
+
+      addLog(`🎄 La course commence ! Niveau : <strong>${state.level === 'MIXTE' ? 'Mixte' : state.level === 'B1PLUS' ? 'B1+' : 'A1/A2'}</strong>.`);
+      renderBoard();
+      updateUI();
+      setTimeout(drawBoardConnections, 60);
+    }
+
+    function getTileStyle(tile) {
+      switch (tile.type) {
+        case 'START':
+          return 'bg-gradient-to-br from-emerald-700 to-emerald-900 text-white border-2 border-amber-400';
+        case 'FINISH':
+          return 'bg-gradient-to-br from-amber-400 via-yellow-300 to-amber-500 text-emerald-950 border-3 border-red-600';
+        case 'QUIZ':
+          return 'bg-gradient-to-b from-white to-red-50 text-red-900 border-2 border-red-300';
+        case 'OPINION':
+          return 'bg-gradient-to-b from-sky-50 to-sky-100 text-sky-950 border-2 border-sky-400';
+        case 'CHIMNEY':
+          return 'bg-gradient-to-b from-indigo-100 to-purple-100 text-indigo-950 border-2 border-purple-500';
+        case 'STORM':
+          return 'bg-gradient-to-b from-cyan-100 to-slate-200 text-cyan-950 border-2 border-cyan-500';
+        case 'BANG':
+          return 'bg-gradient-to-br from-red-600 to-red-800 text-white border-2 border-amber-300';
+        default:
+          return 'bg-white text-slate-800 border border-slate-300';
+      }
+    }
+
+    function renderBoard() {
+      const grid = document.getElementById('board-grid');
+      grid.innerHTML = '';
+
+      // 4 rangées en serpentin fidèles au plateau :
+      // Rangée 1 (droite -> gauche) : 8, 7, 6, 5, 4, 3, 2, 1, 0
+      // Rangée 2 (gauche -> droite) : 9, 10, 11, 12, 13, 14, 15, 16, 17
+      // Rangée 3 (droite -> gauche) : 26, 25, 24, 23, 22, 21, 20, 19, 18
+      // Rangée 4 (gauche -> droite) : 27, 28, 29, 30, 31, 32, 33 (sur 9 colonnes)
+      const rows = [
+        { ids: [8, 7, 6, 5, 4, 3, 2, 1, 0], dir: 'left' },
+        { ids: [9, 10, 11, 12, 13, 14, 15, 16, 17], dir: 'right' },
+        { ids: [26, 25, 24, 23, 22, 21, 20, 19, 18], dir: 'left' },
+        { ids: [27, 28, 29, 30, 31, 32, 33], dir: 'right', isLast: true }
+      ];
+
+      rows.forEach((row, rIdx) => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'grid grid-cols-9 gap-1.5 sm:gap-2.5 items-stretch';
+
+        row.ids.forEach((tileId, colIdx) => {
+          const tile = BOARD_TILES[tileId];
+          const cell = document.createElement('div');
+          cell.id = `tile-${tile.id}`;
+
+          // La case ARRIVÉE (33) occupe les 3 dernières colonnes pour un beau final
+          const spanClass = tile.id === 33 ? 'col-span-3' : 'col-span-1';
+
+          cell.className = `board-tile ${spanClass} ${getTileStyle(tile)} p-1.5 sm:p-2 min-h-[68px] sm:min-h-[82px] flex flex-col justify-between select-none`;
+
+          // Flèche directionnelle discrète
+          let dirArrow = '';
+          if (tile.id !== 33) {
+            if (row.dir === 'left' && colIdx > 0) dirArrow = '◀';
+            if (row.dir === 'right' && colIdx < row.ids.length - 1) dirArrow = '▶';
+            if ((tile.id === 8 || tile.id === 17 || tile.id === 26)) dirArrow = '▼';
+          }
+
+          cell.innerHTML = `
+            <div class="flex items-center justify-between text-[10px] sm:text-xs font-extrabold opacity-80 leading-none">
+              <span>#${tile.id}</span>
+              <span class="text-[9px] opacity-70">${dirArrow}</span>
+            </div>
+            <div class="text-center my-0.5">
+              <div class="text-base sm:text-xl leading-none">${tile.icon}</div>
+              <div class="font-display font-bold text-[9px] sm:text-[11px] leading-tight mt-0.5 truncate">${tile.label}</div>
+              <div class="text-[8px] sm:text-[10px] opacity-80 font-bold leading-none hidden sm:block">${tile.sub}</div>
+            </div>
+            <div id="pawns-tile-${tile.id}" class="flex flex-wrap items-center justify-center gap-0.5 min-h-[22px]"></div>
+          `;
+
+          rowEl.appendChild(cell);
+        });
+
+        grid.appendChild(rowEl);
+      });
+
+      renderPawns();
+    }
+
+    function renderPawns() {
+      // Vider tous les emplacements de pions
+      BOARD_TILES.forEach(t => {
+        const box = document.getElementById(`pawns-tile-${t.id}`);
+        if (box) box.innerHTML = '';
+        const tileEl = document.getElementById(`tile-${t.id}`);
+        if (tileEl) tileEl.classList.remove('tile-active-glow');
+      });
+
+      const activePlayer = state.players[state.currentPlayerIndex];
+      if (activePlayer) {
+        const activeTileEl = document.getElementById(`tile-${activePlayer.position}`);
+        if (activeTileEl) activeTileEl.classList.add('tile-active-glow');
+      }
+
+      state.players.forEach((p, idx) => {
+        const box = document.getElementById(`pawns-tile-${p.position}`);
+        if (!box) return;
+        const isCurrent = idx === state.currentPlayerIndex;
+        const pawn = document.createElement('span');
+        pawn.className = `player-pawn inline-flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-full text-sm sm:text-base bg-white border-2 shadow ${
+          isCurrent ? 'scale-110 ring-2 ring-amber-400 z-10' : 'opacity-95'
+        }`;
+        pawn.style.borderColor = p.color;
+        pawn.title = `${p.name} (Case ${p.position})`;
+        pawn.textContent = p.emoji;
+        box.appendChild(pawn);
+      });
+    }
+
+    /* Dessine les flèches pointillées violettes des raccourcis cheminées */
+    function drawBoardConnections() {
+      const svg = document.getElementById('board-arrows-svg');
+      const wrapper = document.getElementById('board-wrapper');
+      if (!svg || !wrapper) return;
+
+      const wrapRect = wrapper.getBoundingClientRect();
+      if (wrapRect.width === 0) return;
+
+      const shortcuts = [
+        { from: 9, to: 25 },
+        { from: 14, to: 20 },
+        { from: 22, to: 30 }
+      ];
+
+      let defs = `
+        <defs>
+          <marker id="chimney-arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#7e22ce" />
+          </marker>
+        </defs>
+      `;
+
+      let paths = '';
+      shortcuts.forEach(sc => {
+        const fromEl = document.getElementById(`tile-${sc.from}`);
+        const toEl = document.getElementById(`tile-${sc.to}`);
+        if (!fromEl || !toEl) return;
+
+        const r1 = fromEl.getBoundingClientRect();
+        const r2 = toEl.getBoundingClientRect();
+
+        const x1 = r1.left - wrapRect.left + r1.width / 2;
+        const y1 = r1.top - wrapRect.top + r1.height * 0.85;
+        const x2 = r2.left - wrapRect.left + r2.width / 2;
+        const y2 = r2.top - wrapRect.top + r2.height * 0.2;
+
+        const cx = (x1 + x2) / 2 + 18;
+        const cy = (y1 + y2) / 2;
+
+        paths += `
+          <path d="M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}"
+            fill="none" stroke="#7e22ce" stroke-width="3.5" stroke-dasharray="7 5"
+            marker-end="url(#chimney-arrow)" opacity="0.82" />
+        `;
+      });
+
+      svg.innerHTML = defs + paths;
+    }
+
+    window.addEventListener('resize', drawBoardConnections);
+
+    /* =====================================================================
+       MISE À JOUR DE L'INTERFACE LATÉRALE
+       ===================================================================== */
+    function updateUI() {
+      const active = state.players[state.currentPlayerIndex];
+      const tile = BOARD_TILES[active.position];
+
+      document.getElementById('turn-counter').textContent = `Tour ${state.turnNumber}`;
+      document.getElementById('active-player-avatar').textContent = active.emoji;
+      document.getElementById('active-player-name').textContent = active.name;
+      document.getElementById('active-player-pos').textContent =
+        `Case ${active.position} — ${tile.label}${active.skipNextTurn ? ' (Bloqué par la tempête !)' : ''}`;
+
+      const rollBtn = document.getElementById('roll-dice-btn');
+      rollBtn.disabled = state.isRolling || state.isModalOpen;
+      rollBtn.textContent = active.skipNextTurn ? '⏭️ Passer le tour (Tempête)' : '🎲 Lancer le dé';
+
+      // Classement en direct
+      const sorted = [...state.players].sort((a, b) => b.position - a.position);
+      const boardList = document.getElementById('players-scoreboard');
+      boardList.innerHTML = sorted.map(p => {
+        const isTurn = p.id === active.id;
+        const pct = Math.min(100, Math.round((p.position / 33) * 100));
+        return `
+          <div class="p-2.5 rounded-2xl border-2 transition ${isTurn ? 'bg-amber-50 border-amber-400' : 'bg-white border-slate-100'}">
+            <div class="flex items-center justify-between text-xs font-bold mb-1">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-lg">${p.emoji}</span>
+                <span class="truncate text-slate-900">${p.name}</span>
+                ${p.skipNextTurn ? '<span class="bg-cyan-100 text-cyan-900 px-1.5 py-0.5 rounded text-[10px]">🌨️ Bloqué</span>' : ''}
+              </div>
+              <span class="text-emerald-800 font-extrabold">Case ${p.position}/33</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background:${p.color}"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderPawns();
+    }
+
+    function addLog(htmlMsg) {
+      const log = document.getElementById('action-log');
+      const item = document.createElement('div');
+      item.className = 'p-2 rounded-xl bg-slate-50 border border-slate-100 leading-snug';
+      item.innerHTML = htmlMsg;
+      log.prepend(item);
+    }
+
+    /* =====================================================================
+       MÉCANIQUE DU DÉ 3D & DÉPLACEMENT PAS À PAS
+       ===================================================================== */
+    const DICE_ROTATIONS = {
+      1: 'rotateX(0deg) rotateY(0deg)',
+      2: 'rotateX(0deg) rotateY(-90deg)',
+      3: 'rotateX(0deg) rotateY(-180deg)',
+      4: 'rotateX(0deg) rotateY(90deg)',
+      5: 'rotateX(-90deg) rotateY(0deg)',
+      6: 'rotateX(90deg) rotateY(0deg)'
+    };
+
+    async function handleRollDice() {
+      if (state.isRolling || state.isModalOpen) return;
+      const player = state.players[state.currentPlayerIndex];
+
+      // Vérifier si bloqué par une tempête de neige
+      if (player.skipNextTurn) {
+        SoundFX.storm();
+        player.skipNextTurn = false;
+        addLog(`🌨️ <strong>${player.name}</strong> passe son tour à cause de la tempête de neige.`);
+        nextTurn();
+        return;
+      }
+
+      state.isRolling = true;
+      updateUI();
+      SoundFX.dice();
+
+      const result = Math.floor(Math.random() * 6) + 1;
+      const cube = document.getElementById('dice-cube');
+
+      // Rotation spectaculaire avec tours complets supplémentaires
+      const extraX = 360 * (1 + Math.floor(Math.random() * 2));
+      const extraY = 360 * (1 + Math.floor(Math.random() * 2));
+      cube.style.transform = `rotateX(${extraX}deg) rotateY(${extraY}deg) ${DICE_ROTATIONS[result]}`;
+
+      await wait(900);
+      addLog(`🎲 <strong>${player.name}</strong> fait <strong>${result}</strong> au dé.`);
+
+      // Déplacement case par case
+      for (let step = 0; step < result; step++) {
+        if (player.position < 33) {
+          player.position += 1;
+          SoundFX.step();
+          renderPawns();
+          const pawnEls = document.querySelectorAll(`#pawns-tile-${player.position} .player-pawn`);
+          pawnEls.forEach(el => el.classList.add('pawn-bounce'));
+          await wait(260);
+        }
+      }
+
+      state.isRolling = false;
+      updateUI();
+
+      // Vérifier victoire immédiate
+      if (player.position >= 33) {
+        triggerVictory(player);
+        return;
+      }
+
+      // Résoudre l'effet de la case atteinte
+      resolveTileEffect(player);
+    }
+
+    function wait(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    /* =====================================================================
+       RÉSOLUTION DES EFFETS DE CASES & MODALES
+       ===================================================================== */
+    function resolveTileEffect(player) {
+      const tile = BOARD_TILES[player.position];
+
+      if (tile.type === 'QUIZ') {
+        const card = drawQuizCard();
+        openQuizModal(player, card);
+      } else if (tile.type === 'OPINION') {
+        const card = drawOpinionCard();
+        openOpinionModal(player, card);
+      } else if (tile.type === 'STORM') {
+        SoundFX.storm();
+        player.skipNextTurn = true;
+        addLog(`🌨️ <strong>${player.name}</strong> est pris dans une tempête de neige (passe le prochain tour).`);
+        openEventModal({
+          headerBg: 'bg-cyan-700',
+          icon: '🌨️',
+          title: 'TEMPÊTE DE NEIGE !',
+          subtitle: player.name,
+          question: 'Il y a une tempête de neige !',
+          desc: 'Arrête-toi pour te mettre à l’abri : tu passeras automatiquement ton prochain tour.',
+          onContinue: () => nextTurn()
+        });
+      } else if (tile.type === 'CHIMNEY') {
+        SoundFX.shortcut();
+        const dest = tile.target;
+        addLog(`🏠 <strong>${player.name}</strong> prend le raccourci par la cheminée (Case ${tile.id} ➔ Case ${dest}) !`);
+        openEventModal({
+          headerBg: 'bg-purple-700',
+          icon: '🏠',
+          title: 'RACCOURCI CHEMINÉE !',
+          subtitle: `${player.name} • Case ${tile.id} ➔ Case ${dest}`,
+          question: 'Tu prends le raccourci par la cheminée !',
+          desc: `Ton pion glisse directement jusqu'à la case ${dest} et tu passes ton tour.`,
+          onContinue: () => {
+            player.position = dest;
+            renderPawns();
+            nextTurn();
+          }
+        });
+      } else if (tile.type === 'BANG') {
+        SoundFX.bang();
+        addLog(`💥 <strong>BANG !!</strong> ${player.name} glisse sur le verglas et retourne à la case DÉPART !`);
+        openEventModal({
+          headerBg: 'bg-red-700',
+          icon: '💥',
+          title: 'BANG !! GLISSADE !',
+          subtitle: player.name,
+          question: 'Tu as glissé sur le verglas !',
+          desc: 'Catastrophe ! Tu retournes directement à la case DÉPART (Pôle Nord).',
+          onContinue: () => {
+            player.position = 0;
+            renderPawns();
+            nextTurn();
+          }
+        });
+      } else {
+        nextTurn();
+      }
+    }
+
+    function resetCardModalSections() {
+      state.isModalOpen = true;
+      updateUI();
+      clearInterval(state.timerInterval);
+
+      document.getElementById('card-illustration-box').classList.add('hidden');
+      document.getElementById('card-illustration-box').innerHTML = '';
+      document.getElementById('card-options-grid').classList.add('hidden');
+      document.getElementById('card-options-grid').innerHTML = '';
+      document.getElementById('card-open-area').classList.add('hidden');
+      document.getElementById('open-answer-box').classList.add('hidden');
+      document.getElementById('open-judge-buttons').classList.add('hidden');
+      document.getElementById('btn-reveal-answer').classList.remove('hidden');
+      document.getElementById('card-opinion-area').classList.add('hidden');
+      document.getElementById('opinion-timer-display').classList.add('hidden');
+      document.getElementById('card-event-area').classList.add('hidden');
+      document.getElementById('card-feedback-area').classList.add('hidden');
+    }
+
+    function closeCardModal() {
+      clearInterval(state.timerInterval);
+      document.getElementById('card-modal').classList.add('hidden');
+      state.isModalOpen = false;
+      updateUI();
+    }
+
+    /* --- MODALE QUIZ --- */
+    function openQuizModal(player, card) {
+      resetCardModalSections();
+      const modal = document.getElementById('card-modal');
+      const header = document.getElementById('card-modal-header');
+      header.className = 'bg-red-600 text-white px-6 py-4 flex items-center justify-between';
+
+      document.getElementById('card-modal-icon').textContent = '❓';
+      document.getElementById('card-modal-title').textContent = 'CARTE QUIZ';
+      document.getElementById('card-modal-subtitle').textContent = `${player.emoji} ${player.name} • Case ${player.position}`;
+      document.getElementById('card-level-pill').textContent = card.levelTag;
+      document.getElementById('card-question-text').textContent = card.question;
+
+      if (card.illustration && ILLUSTRATIONS[card.illustration]) {
+        const illBox = document.getElementById('card-illustration-box');
+        illBox.innerHTML = ILLUSTRATIONS[card.illustration];
+        illBox.classList.remove('hidden');
+      }
+
+      if (card.type === 'qcm') {
+        const optGrid = document.getElementById('card-options-grid');
+        optGrid.classList.remove('hidden');
+        optGrid.className = card.options.length === 2
+          ? 'grid grid-cols-2 gap-4'
+          : 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+
+        card.options.forEach((optText, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-red-500 hover:bg-red-50 text-left font-bold text-slate-800 text-base sm:text-lg transition shadow-sm';
+          btn.textContent = optText;
+          btn.addEventListener('click', () => handleQcmChoice(player, card, idx, optGrid));
+          optGrid.appendChild(btn);
+        });
+      } else {
+        // Question ouverte
+        const openArea = document.getElementById('card-open-area');
+        openArea.classList.remove('hidden');
+        document.getElementById('open-answer-text').textContent = card.answerText;
+
+        document.getElementById('btn-reveal-answer').onclick = () => {
+          SoundFX.click();
+          document.getElementById('btn-reveal-answer').classList.add('hidden');
+          document.getElementById('open-answer-box').classList.remove('hidden');
+          document.getElementById('open-judge-buttons').classList.remove('hidden');
+        };
+
+        document.getElementById('btn-open-correct').onclick = () => {
+          SoundFX.correct();
+          addLog(`✅ <strong>${player.name}</strong> réussit la question ouverte et reste en course (Case ${player.position}).`);
+          closeCardModal();
+          nextTurn();
+        };
+
+        document.getElementById('btn-open-wrong').onclick = () => {
+          SoundFX.wrong();
+          player.position = Math.max(0, player.position - 1);
+          addLog(`❌ <strong>${player.name}</strong> rate la question et recule sur la case ${player.position}.`);
+          closeCardModal();
+          nextTurn();
+        };
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function handleQcmChoice(player, card, chosenIdx, optGrid) {
+      const buttons = optGrid.querySelectorAll('button');
+      buttons.forEach((b, i) => {
+        b.disabled = true;
+        if (i === card.answer) {
+          b.className = 'p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-100 text-emerald-950 text-left font-extrabold text-base sm:text-lg shadow';
+        } else if (i === chosenIdx) {
+          b.className = 'p-4 rounded-2xl border-2 border-red-600 bg-red-100 text-red-950 text-left font-bold text-base sm:text-lg opacity-90';
+        } else {
+          b.className = 'p-4 rounded-2xl border border-slate-200 bg-slate-50 text-slate-400 text-left font-bold text-base sm:text-lg';
+        }
+      });
+
+      const isCorrect = chosenIdx === card.answer;
+      const fbArea = document.getElementById('card-feedback-area');
+      const fbText = document.getElementById('card-feedback-text');
+      fbArea.classList.remove('hidden');
+
+      if (isCorrect) {
+        SoundFX.correct();
+        fbArea.className = 'rounded-2xl p-4 text-center space-y-3 bg-emerald-100 border-2 border-emerald-400 text-emerald-950';
+        fbText.innerHTML = `🎉 Bonne réponse ! Tu restes en course sur la case ${player.position}.${card.explanation ? `<div class="text-xs font-semibold mt-1">${card.explanation}</div>` : ''}`;
+        addLog(`✅ <strong>${player.name}</strong> répond juste au Quiz et reste sur la case ${player.position}.`);
+      } else {
+        SoundFX.wrong();
+        const prevPos = Math.max(0, player.position - 1);
+        fbArea.className = 'rounded-2xl p-4 text-center space-y-3 bg-red-100 border-2 border-red-400 text-red-950';
+        fbText.innerHTML = `❌ Mauvaise réponse ! Tu recules à la case ${prevPos}.${card.explanation ? `<div class="text-xs font-semibold mt-1">${card.explanation}</div>` : ''}`;
+        player.position = prevPos;
+        addLog(`❌ <strong>${player.name}</strong> se trompe au Quiz et recule à la case ${prevPos}.`);
+      }
+
+      document.getElementById('btn-feedback-continue').onclick = () => {
+        closeCardModal();
+        nextTurn();
+      };
+    }
+
+    /* --- MODALE OPINION --- */
+    function openOpinionModal(player, card) {
+      resetCardModalSections();
+      SoundFX.click();
+      const modal = document.getElementById('card-modal');
+      const header = document.getElementById('card-modal-header');
+      header.className = 'bg-sky-600 text-white px-6 py-4 flex items-center justify-between';
+
+      document.getElementById('card-modal-icon').textContent = '💬';
+      document.getElementById('card-modal-title').textContent = 'CARTE OPINION';
+      document.getElementById('card-modal-subtitle').textContent = `${player.emoji} ${player.name} • Expression orale`;
+      document.getElementById('card-level-pill').textContent = card.levelTag;
+      document.getElementById('card-question-text').textContent = `« ${card.text} »`;
+
+      const opArea = document.getElementById('card-opinion-area');
+      opArea.classList.remove('hidden');
+
+      const timerDisp = document.getElementById('opinion-timer-display');
+      opArea.querySelectorAll('.timer-btn').forEach(btn => {
+        btn.onclick = () => {
+          SoundFX.click();
+          clearInterval(state.timerInterval);
+          let remaining = Number(btn.dataset.sec);
+          timerDisp.classList.remove('hidden');
+          timerDisp.textContent = `00:${String(remaining).padStart(2, '0')}`;
+          state.timerInterval = setInterval(() => {
+            remaining -= 1;
+            if (remaining <= 0) {
+              clearInterval(state.timerInterval);
+              timerDisp.textContent = '⏰ Temps écoulé !';
+              SoundFX.storm();
+            } else {
+              timerDisp.textContent = `00:${String(remaining).padStart(2, '0')}`;
+            }
+          }, 1000);
+        };
+      });
+
+      document.getElementById('btn-opinion-done').onclick = () => {
+        SoundFX.correct();
+        addLog(`💬 <strong>${player.name}</strong> a partagé son opinion et passe au joueur suivant.`);
+        closeCardModal();
+        nextTurn();
+      };
+
+      modal.classList.remove('hidden');
+    }
+
+    /* --- MODALE ÉVÉNEMENT (Tempête, Cheminée, BANG!!) --- */
+    function openEventModal({ headerBg, icon, title, subtitle, question, desc, onContinue }) {
+      resetCardModalSections();
+      const modal = document.getElementById('card-modal');
+      const header = document.getElementById('card-modal-header');
+      header.className = `${headerBg} text-white px-6 py-4 flex items-center justify-between`;
+
+      document.getElementById('card-modal-icon').textContent = icon;
+      document.getElementById('card-modal-title').textContent = title;
+      document.getElementById('card-modal-subtitle').textContent = subtitle;
+      document.getElementById('card-level-pill').textContent = 'ÉVÉNEMENT';
+      document.getElementById('card-question-text').textContent = question;
+
+      const evArea = document.getElementById('card-event-area');
+      evArea.classList.remove('hidden');
+      document.getElementById('card-event-desc').textContent = desc;
+
+      document.getElementById('btn-event-continue').onclick = () => {
+        closeCardModal();
+        onContinue();
+      };
+
+      modal.classList.remove('hidden');
+    }
+
+    /* =====================================================================
+       PASSAGE AU TOUR SUIVANT & VICTOIRE
+       ===================================================================== */
+    function nextTurn() {
+      state.currentPlayerIndex = (state.currentPlayerIndex + 1) % state.players.length;
+      if (state.currentPlayerIndex === 0) {
+        state.turnNumber += 1;
+      }
+      updateUI();
+    }
+
+    function triggerVictory(winner) {
+      SoundFX.win();
+      addLog(`🏆 <strong>${winner.name}</strong> franchit la ligne d'arrivée en premier !`);
+
+      document.getElementById('winner-avatar').textContent = winner.emoji;
+      document.getElementById('winner-subtitle').textContent = `${winner.name} a livré les cadeaux au pied du sapin !`;
+
+      const sorted = [...state.players].sort((a, b) => b.position - a.position);
+      const medals = ['🥇', '🥈', '🥉', '🎄'];
+      document.getElementById('final-ranking').innerHTML = sorted.map((p, i) => `
+        <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-amber-200 font-bold text-sm">
+          <span>${medals[i] || '🎁'} ${p.emoji} ${p.name}</span>
+          <span class="text-emerald-800">Case ${p.position}/33</span>
+        </div>
+      `).join('');
+
+      document.getElementById('victory-modal').classList.remove('hidden');
+    }
+
+    /* =====================================================================
+       ÉCOUTEURS GLOBAUX DU JEU
+       ===================================================================== */
+    function bindGameEvents() {
+      document.getElementById('roll-dice-btn').addEventListener('click', handleRollDice);
+      document.getElementById('dice-click-area').addEventListener('click', handleRollDice);
+
+      // Touche Espace pour lancer le dé
+      window.addEventListener('keydown', e => {
+        if (e.code === 'Space' && !document.getElementById('game-screen').classList.contains('hidden')) {
+          if (document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'BUTTON') {
+            e.preventDefault();
+            handleRollDice();
+          }
+        }
+      });
+
+      // Règles en jeu
+      document.getElementById('btn-rules-game').addEventListener('click', () => {
+        SoundFX.click();
+        document.getElementById('rules-modal').classList.remove('hidden');
+      });
+      document.getElementById('close-rules-btn').addEventListener('click', () => {
+        document.getElementById('rules-modal').classList.add('hidden');
+      });
+      document.getElementById('close-rules-footer-btn').addEventListener('click', () => {
+        document.getElementById('rules-modal').classList.add('hidden');
+      });
+
+      // Son en jeu
+      document.getElementById('btn-sound-game').addEventListener('click', () => SoundFX.toggle());
+
+      // Mode Vidéoprojecteur / Plein écran
+      document.getElementById('btn-projector').addEventListener('click', () => {
+        SoundFX.click();
+        document.body.classList.toggle('projector-mode');
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+        setTimeout(drawBoardConnections, 120);
+      });
+
+      // Nouvelle partie / Retour accueil
+      document.getElementById('btn-new-game').addEventListener('click', () => {
+        SoundFX.click();
+        document.getElementById('game-screen').classList.add('hidden');
+        document.getElementById('setup-screen').classList.remove('hidden');
+      });
+
+      document.getElementById('victory-replay-btn').addEventListener('click', () => {
+        SoundFX.click();
+        document.getElementById('victory-modal').classList.add('hidden');
+        document.getElementById('game-screen').classList.add('hidden');
+        document.getElementById('setup-screen').classList.remove('hidden');
+      });
+    }
+
+    /* =====================================================================
+       DÉMARRAGE DE L'APPLICATION
+       ===================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      initSnow();
+      renderSetupPlayers();
+      bindSetupEvents();
+      bindGameEvents();
+    });
+  </script>
+</body>
+</html>
